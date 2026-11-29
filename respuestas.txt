@@ -1,0 +1,93 @@
+Problema 1. Prelaciones
+(c) Supón que alguien agrega por error el hecho prela(ci4721, ma1111), que crea un ciclo.
+♦ ¿Qué pasa con la consulta prelacion_total(ma1111, X) si se piden todas las respuestas con ;? ¿Y con prelacion_total(ci3661, ma1111)? Explica por qué, en términos del árbol de búsqueda, no solo qué observas.
+
+En prelacion_total(ma1111, X), al pedir respuestas con ';', Prolog recorre el árbol de búsqueda en profundidad (DFS). Como ahora existe el ciclo ma1111 -> ... -> ci4721 -> ma1111 y prelacion_total/2 no registra nodos visitados, el árbol de búsqueda aparenta tener ramas infinitas, ya que Prolog vuelve a transitar los mismos nodos y no finaliza de generar alternativas.
+
+Salida: 
+?- prelacion_total(ma1111, X).
+X = ma1112 ;
+X = ci2525 ;
+X = ci2526 ;
+X = ci2611 ;
+X = ci2527 ;
+X = ci3725 ;
+X = ci4721 ;
+X = ma1111 ;
+X = ma1112 ;
+X = ci2525 ;
+X = ci2526 ;
+X = ci2611 ;
+X = ci2527 ;
+X = ci3725 ;
+X = ci4721 ;
+X = ma1111 ;
+X = ma1112 
+...
+
+En prelacion_total(ci3661, ma1111), con el ciclo agregado existe la ruta ci3661 -> ci3725 -> ci4721 -> ma1111, por lo que la primera respuesta es true; sin embargo, internamente al pedir más soluciones con ';', el árbol de búsqueda entra en las ramas cíclicas y se cuelga.
+
+Salida despues de añadir el ciclo: 
+?- prelacion_total(ci3661, ma1111).
+false.
+
+♦ ¿Cambia algo si inviertes el orden de las dos cláusulas de tu prelacion_total? ¿Y si inviertes
+el orden de los objetivos en la cláusula recursiva? Pruébalo y explícalo.
+
+Al invertir el orden de las dos cláusulas (primero la recursiva y luego el caso base), el árbol de búsqueda Prolog intenta primero la rama recursiva (prela(A, C), prelacion_total(C, B)) y deja el caso base (prela(A, B)) como alternativa al retroceder. Con el ciclo activo, al pedir respuestas con ';' se profundiza en cadenas recursivas sobre el ciclo sin terminar de agotar el árbol, lo que termina desbordando la pila (Stack limit exceeded) por recursión no terminante.
+
+Salida:
+ERROR: Stack limit (1.0Gb) exceeded
+ERROR:   Stack sizes: local: 0.9Gb, global: 41.9Mb, trail: 7.0Mb
+ERROR:   Stack depth: 5,476,669, last-call: 0%, Choice points: 6,389,439
+ERROR:   Possible non-terminating recursion:
+ERROR:     [5,476,668] user:prelacion_total(ci2526, _10984676)
+ERROR:     [5,476,667] user:prelacion_total(ci2525, _10984696)
+   Exception: (5,476,668) prelacion_total(ci2526, _30962) ? 
+
+Al invertir el orden de los objetivos en la cláusula recursiva a "prelacion_total(C, B), prela(A, C)", Prolog intenta resolver primero la llamada recursiva prelacion_total(C, B) antes de acotar C a los sucesores directos de A con prela(A, C). Esto produce que en el árbol de búsqueda se abran llamadas recursivas encadenadas y puntos de elección antes de anclar el paso directo desde A, y al existir el ciclo prela(ci4721, ma1111) se pueden explorar ramas cíclicas al pedir soluciones con ';'. Dependiendo de qué rama se active y de cómo avance el backtracking, esto puede provocar tanto la repetición de soluciones / bucle infinito como el agotamiento de la pila del sistema (Stack limit exceeded) al acumular llamadas recursivas sin terminar.
+
+Salida:
+?- prelacion_total(ma1111, X).
+X = ma1112 ;
+X = ci2525 ;
+X = ci2526 ;
+X = ci2611 ;
+X = ci2527 ;
+X = ci2612 ;
+X = ci2613 ;
+X = ci3641 ;
+X = ci3725 ;
+X = ci3661 ;
+X = ci3661 ;
+X = ci3725 ;
+X = ci3825 ;
+X = ci4721 ;
+X = ci4721 ;
+X = ma1111 ;
+X = ma1112 ;
+X = ci2525 ;
+X = ma1111 ;
+X = ma1112 ;
+X = ci2525 ;
+X = ci2526 ;
+X = ci2611 ;
+X = ci2526 ;
+X = ci2611 ;
+X = ci2527 ;
+X = ci2612 ;
+X = ci2527 ;
+X = ci2612 ;
+X = ci2613 ;
+X = ci3641 ;
+X = ci3725 ;
+X = ci2613 ;
+X = ci3641 ;
+X = ci3661 ;
+X = ci3661 ;
+X = ci3725 ;
+X = ci3725 ;
+X = ci3825 ;
+...
+
+
