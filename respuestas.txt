@@ -90,4 +90,17 @@ X = ci3725 ;
 X = ci3825 ;
 ...
 
+Problema 2: Base de datos académica
 
+(c) aplazado(E): E tiene nota menor que 50 en alguna materia. En respuestas.txt: ¿cuántas veces responde aplazado(kyoko) si pides más respuestas con ;? ¿Por qué? ¿Es un error?
+No lanzo ningun error sino que las dos materias aplazadas fueron halladas retornando true, ya que en Prolog, cada respuesta corresponde a una derivación o demostración distinta en el árbol de búsqueda, no a un conjunto de valores únicos.
+
+Salida:
+?- aplazado(kyoko).
+true ;
+true.
+
+(e) companeros(E1, E2): E1 y E2 son estudiantes distintos que cursan o cursaron una misma materia.
+¿por qué companeros(madoka, homura) tiene éxito más de una vez? ¿Qué pasa si la condición E1 \== E2 va al principio de la regla en vez de al final? Prueba la consulta companeros(X, Y) con ambas versiones y explica la diferencia. 
+Madoka y Homura coinciden en dos materias distintas (M = ci2613 y M = ci3661). Prolog encuentra una prueba exitosa de cursa(madoka, M), cursa(homura, M), madoka \== homura para M = ci2613, y al pedir otra respuesta con ; hace backtracking y encuentra una segunda prueba para M = ci3661.
+...............................
