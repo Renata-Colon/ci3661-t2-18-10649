@@ -104,3 +104,83 @@ true.
 ¿por qué companeros(madoka, homura) tiene éxito más de una vez? ¿Qué pasa si la condición E1 \== E2 va al principio de la regla en vez de al final? Prueba la consulta companeros(X, Y) con ambas versiones y explica la diferencia. 
 Madoka y Homura coinciden en dos materias distintas (M = ci2613 y M = ci3661). Prolog encuentra una prueba exitosa de cursa(madoka, M), cursa(homura, M), madoka \== homura para M = ci2613, y al pedir otra respuesta con ; hace backtracking y encuentra una segunda prueba para M = ci3661.
 ...............................
+
+
+
+Problema 3: Compresión de listas
+
+(c) Tabla de modos, con tu carnet. Sea D la lista de los siete dígitos de tu carnet, en orden (para
+19-10437, D = [1,9,1,0,4,3,7]). En respuestas.txt, para cada uno de tus dos predicados y
+cada uno de los cuatro modos (+,+), (+,-), (-,+), (-,-), escribe la consulta exacta que hiciste (usa
+D y la compresión de D donde haga falta), lo que respondió SWI-Prolog (primeras respuestas,
+false, error o “no termina”) y una explicación de una o dos líneas de por qué, en términos de
+tu código. Termina con un párrafo: ¿se puede escribir un solo predicado que funcione bien en los
+modos (+,-) y (-,+)? ¿Qué habría que cambiar en el tuyo?
+
+Tabla de modos (Carnet 1810649, D = [1, 8, 1, 0, 6, 4, 9])
+
+1. comprimir/2 en modo (+,+)
+Consulta:
+?- comprimir([1, 8, 1, 0, 6, 4, 9], [1-1, 8-1, 1-1, 0-1, 6-1, 4-1, 9-1]).
+Respuesta de SWI-Prolog:
+true ; false.
+Explicación:
+Unifica con éxito comprimiendo cada elemento como corrida de tamaño 1, y al pedir más alternativas con ; retrocede y falla (false) porque no quedan más formas de particionar o contar la lista.
+
+2. comprimir/2 en modo (+,-)
+Consulta:
+?- comprimir([1, 8, 1, 0, 6, 4, 9], C).
+Respuesta de SWI-Prolog:
+C = [1-1, 8-1, 1-1, 0-1, 6-1, 4-1, 9-1] ; false.
+Explicación:
+Al estar L instanciada, comprimir/2 y contar_iguales/4 recorren las corridas consecutivas de L y ligan C a la lista de pares Elem-N; al pedir otra solución, el backtracking agota las ramas y devuelve false.
+
+3. comprimir/2 en modo (-,+)
+Consulta:
+?- comprimir(L, [1-1, 8-1, 1-1, 0-1, 6-1, 4-1, 9-1]).
+Respuesta de SWI-Prolog:
+No termina (se queda buscando / requiere abortar con Ctrl+C).
+Explicación:
+Con L libre, contar_iguales(X, [X | Xs], N, Resto) puede hacer crecer indefinidamente Xs mediante llamadas recursivas unificando elementos repetidos, por lo que no termina al intentar satisfacer N = 1 y el resto de la compresión.
+
+4. comprimir/2 en modo (-,-)
+Consulta:
+?- comprimir(L, C).
+Respuesta de SWI-Prolog:
+L = C, C = [] ; L = [_A], C = [_A-1] ; L = [_A, _A], C = [_A-2] ; ... (genera infinitas soluciones de corridas de una misma variable _A).
+Explicación:
+Como L y C no están ligadas, en cada paso contar_iguales/4 puede seguir unificando X con la cabeza siguiente en lugar de aplicar X \= Y, generando listas de longitud creciente formadas por un solo elemento repetido.
+
+5. expandir/2 en modo (+,+)
+Consulta:
+?- expandir([1-1, 8-1, 1-1, 0-1, 6-1, 4-1, 9-1], [1, 8, 1, 0, 6, 4, 9]).
+Respuesta de SWI-Prolog:
+true ; false.
+Explicación:
+Cada par Elem-N cumple N > 0, replicar/3 genera listas de un elemento y append/3 concatena en orden unificando con la lista dada; al pedir más soluciones con ; devuelve false.
+
+6. expandir/2 en modo (+,-)
+Consulta:
+?- expandir([1-1, 8-1, 1-1, 0-1, 6-1, 4-1, 9-1], L).
+Respuesta de SWI-Prolog:
+L = [1, 8, 1, 0, 6, 4, 9] ; false.
+Explicación:
+Con C instanciada y cada cantidad N positiva, replicar/3 y append/3 construyen y concatenan las repeticiones de cada elemento ligando L; al pedir otra alternativa, falla con false.
+
+7. expandir/2 en modo (-,+)
+Consulta:
+?- expandir(C, [1, 8, 1, 0, 6, 4, 9]).
+Respuesta de SWI-Prolog:
+ERROR: Arguments are not sufficiently instantiated (en _9460 > 0).
+Explicación:
+Al unificar C con [Elem - N | Cs], la variable N queda sin instanciar y la meta N > 0 falla con error de instanciación porque > exige que ambos lados estén ligados a números.
+
+8. expandir/2 en modo (-,-)
+Consulta:
+?- expandir(C, L).
+Respuesta de SWI-Prolog:
+C = L, L = [] ; ERROR: Arguments are not sufficiently instantiated (en _3102 > 0).
+Explicación:
+Primero unifica con el caso base expandir([], []) devolviendo C = L = [], y al pedir otra solución entra a la regla recursiva donde N no está instanciada y N > 0 lanza error de instanciación.
+
+Sí es posible escribir un predicado (o relación reversible) que funcione bien en los modos (+,-) y (-,+), ya que lógicamente la compresión y la expansión describen la misma relación entre una lista y su codificación por corridas. Sin embargo, en mi código habría que cambiar el orden y la forma en que se manejan las variables y restricciones aritméticas: en expandir/2 no se puede evaluar N > 0 antes de ligar N, y en comprimir/2 habría que evitar que la recursión de contar_iguales/4 siga extendiendo listas libres indefinidamente cuando L no está dada (por ejemplo, condicionando o acotando la construcción de corridas según lo que esté instanciado y usando las herramientas vistas en clase).
